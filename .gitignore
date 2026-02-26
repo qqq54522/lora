@@ -1,0 +1,23 @@
+# 配置文件（包含敏感信息）
+config.json
+opencode.json
+
+# 数据库文件（包含用户数据）
+*.db
+*.db-shm
+*.db-wal
+
+# 依赖
+node_modules/
+
+# 日志
+*.log
+
+# 系统文件
+.DS_Store
+Thumbs.db
+nul
+
+# IDE
+.vscode/
+.idea/

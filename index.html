@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>哩布LoRA智能参数推荐器</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app">
+        <!-- 顶部用户栏 -->
+        <div class="top-user-bar">
+            <div class="user-bar-left">
+                <span class="app-name">哩布LoRA智能参数推荐器</span>
+            </div>
+            <div class="user-bar-right">
+                <button id="header-login-btn" class="header-btn" onclick="showAuthModal()">登录</button>
+                <div id="user-info" class="user-info" style="display: none;">
+                    <span class="user-avatar">👤</span>
+                    <span id="current-username" class="username"></span>
+                    <button class="logout-btn" onclick="handleLogout()" title="退出登录">退出</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 首页：选择训练类型 -->
+        <div id="page-index" class="page active">
+            <div class="header">
+                <div class="logo">🎨</div>
+                <h1 class="title">哩布LoRA智能参数推荐器</h1>
+                <p class="subtitle">选择您的训练目标，获取最优参数配置</p>
+            </div>
+
+            <div class="index-body">
+                <!-- 上传训练集模块 -->
+                <div class="upload-section">
+                    <div class="upload-header">
+                        <h2 class="upload-title">📁 上传训练集图片</h2>
+                        <p class="upload-desc">支持单张图片或整个文件夹上传，系统将自动分析并推荐最佳参数</p>
+                    </div>
+                    <div class="upload-area" id="upload-area">
+                        <div class="upload-icon">📤</div>
+                        <p class="upload-text">拖拽图片或文件夹到此处</p>
+                        <p class="upload-hint">或点击下方按钮选择</p>
+                        <div class="upload-buttons">
+                            <label class="upload-btn">
+                                <input type="file" id="file-input" accept="image/*" multiple hidden>
+                                <span>🖼️ 选择图片</span>
+                            </label>
+                            <label class="upload-btn folder">
+                                <input type="file" id="folder-input" webkitdirectory directory multiple hidden>
+                                <span>📂 选择文件夹</span>
+                            </label>
+                        </div>
+                    </div>
+                    <!-- 图片预览区 -->
+                    <div class="preview-section" id="preview-section" style="display: none;">
+                        <div class="preview-header">
+                            <div class="preview-info">
+                                <span class="preview-count" id="preview-count">已选择 0 张图片</span>
+                                <span class="preview-size" id="preview-size"></span>
+                            </div>
+                            <div class="preview-actions">
+                                <button class="action-btn" onclick="clearImages()">🗑️ 清空</button>
+                            </div>
+                        </div>
+                        <div class="preview-grid" id="preview-grid"></div>
+                    </div>
+                </div>
+
+                <!-- 右侧栏：底模 + 操作 -->
+                <div class="sidebar-right">
+                    <div class="model-section">
+                        <div class="section-card">
+                            <div class="section-header">
+                                <h3>🎯 选择底模</h3>
+                                <span class="selected-model" id="selected-model-text">未选择</span>
+                            </div>
+                            <div class="section-body">
+                                <div class="model-grid" id="model-grid">
+                                    <div class="model-card" data-model="z-image" onclick="selectModel(this)">
+                                        <div class="model-icon">🖼️</div>
+                                        <div class="model-name">Z-image</div>
+                                    </div>
+                                    <div class="model-card" data-model="f1" onclick="selectModel(this)">
+                                        <div class="model-icon">🚀</div>
+                                        <div class="model-name">F.1</div>
+                                    </div>
+                                    <div class="model-card" data-model="qianwen" onclick="selectModel(this)">
+                                        <div class="model-icon">🌐</div>
+                                        <div class="model-name">千问图像</div>
+                                    </div>
+                                    <div class="model-card" data-model="f1-kontext" onclick="selectModel(this)">
+                                        <div class="model-icon">✨</div>
+                                        <div class="model-name">F.1 kontext</div>
+                                    </div>
+                                    <div class="model-card" data-model="sdxl" onclick="selectModel(this)">
+                                        <div class="model-icon">🎨</div>
+                                        <div class="model-name">SD XL</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="type-section">
+                        <div class="section-card">
+                            <div class="section-header">
+                                <h3>📋 训练类型</h3>
+                                <span class="selected-type" id="selected-type-text">人物角色</span>
+                            </div>
+                            <div class="section-body">
+                                <div class="type-grid" id="type-grid">
+                                    <div class="type-card active" data-type="character" onclick="selectTrainingType(this)">
+                                        <span class="type-icon">👤</span>
+                                        <span class="type-name">人物角色</span>
+                                    </div>
+                                    <div class="type-card" data-type="style" onclick="selectTrainingType(this)">
+                                        <span class="type-icon">🎨</span>
+                                        <span class="type-name">艺术风格</span>
+                                    </div>
+                                    <div class="type-card" data-type="product" onclick="selectTrainingType(this)">
+                                        <span class="type-icon">📦</span>
+                                        <span class="type-name">产品物体</span>
+                                    </div>
+                                    <div class="type-card" data-type="concept" onclick="selectTrainingType(this)">
+                                        <span class="type-icon">💡</span>
+                                        <span class="type-name">概念特效</span>
+                                    </div>
+                                    <div class="type-card" data-type="clothing" onclick="selectTrainingType(this)">
+                                        <span class="type-icon">👗</span>
+                                        <span class="type-name">服装面料</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="next-step-area">
+                        <button class="next-btn" onclick="goToNextStep()">
+                            <span>下一步</span>
+                            <span class="next-arrow">→</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer">
+                <p>参数基于哩布AI训练最佳实践</p>
+            </div>
+        </div>
+
+        <!-- 第二步：打标设置页 -->
+        <div id="page-caption" class="page">
+            <div class="analysis-header">
+                <button class="back-btn" onclick="showPage('index')">← 返回上传</button>
+                <h2>🏷️ 打标设置</h2>
+                <p>为训练集图片选择合适的标注算法和参数</p>
+            </div>
+            <div class="step-body">
+                <div class="section-card">
+                    <div class="section-header">
+                        <h3>打标算法选择</h3>
+                        <button class="ai-recommend-btn" id="ai-caption-btn" onclick="aiRecommendCaption()">
+                            <span class="ai-icon">✨</span>
+                            <span>AI 自动推荐</span>
+                        </button>
+                    </div>
+                    <div class="section-body">
+                        <div class="caption-algo-grid">
+                            <div class="caption-algo-card active" data-algo="BLIP" onclick="selectCaptionAlgo(this)">
+                                <div class="algo-icon">📝</div>
+                                <div class="algo-name">BLIP</div>
+                                <div class="algo-desc">通用图像描述，适合写实场景</div>
+                            </div>
+                            <div class="caption-algo-card" data-algo="Deepbooru" onclick="selectCaptionAlgo(this)">
+                                <div class="algo-icon">🏷️</div>
+                                <div class="algo-name">Deepbooru</div>
+                                <div class="algo-desc">Danbooru标签体系，适合动漫</div>
+                            </div>
+                            <div class="caption-algo-card" data-algo="Joy2" onclick="selectCaptionAlgo(this)">
+                                <div class="algo-icon">✨</div>
+                                <div class="algo-name">Joy2</div>
+                                <div class="algo-desc">新一代多模态标注，覆盖面广</div>
+                            </div>
+                            <div class="caption-algo-card" data-algo="Llava" onclick="selectCaptionAlgo(this)">
+                                <div class="algo-icon">🔍</div>
+                                <div class="algo-name">Llava</div>
+                                <div class="algo-desc">大语言模型驱动，适合复杂场景</div>
+                            </div>
+                            <div class="caption-algo-card" data-algo="qianwen_vl" onclick="selectCaptionAlgo(this)">
+                                <div class="algo-icon">🌐</div>
+                                <div class="algo-name">通义千问</div>
+                                <div class="algo-desc">阿里多模态模型，中文能力强</div>
+                            </div>
+                            <div class="caption-algo-card" data-algo="trigger_only" onclick="selectCaptionAlgo(this)">
+                                <div class="algo-icon">🔑</div>
+                                <div class="algo-name">仅触发词</div>
+                                <div class="algo-desc">不做内容标注，仅使用触发词</div>
+                            </div>
+                            <div class="caption-algo-card" data-algo="none" onclick="selectCaptionAlgo(this)">
+                                <div class="algo-icon">⛔</div>
+                                <div class="algo-name">无需标注</div>
+                                <div class="algo-desc">完全不使用文本标注</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-card" id="threshold-card">
+                    <div class="section-header">
+                        <h3>打标阈值</h3>
+                        <button class="ai-threshold-recommend-btn" id="ai-threshold-btn" onclick="aiRecommendThreshold()">
+                            <span class="ai-icon">✨</span>
+                            <span>AI 精准推荐</span>
+                        </button>
+                    </div>
+                    <div class="section-body">
+                        <div class="threshold-control">
+                            <div class="threshold-info">
+                                <span class="threshold-label">置信度阈值</span>
+                                <span class="threshold-range-tag" id="threshold-range-tag" style="display:none;"></span>
+                                <span class="threshold-value" id="threshold-display">0.30</span>
+                            </div>
+                            <input type="range" class="pro-range threshold-range" id="caption-threshold-range" min="0" max="1" step="0.01" value="0.30" oninput="onThresholdSliderChange(this.value)">
+                            <div class="threshold-hint">
+                                <span>低（更多标签）</span>
+                                <span>高（更精确）</span>
+                            </div>
+                            <div class="threshold-algo-hint" id="threshold-algo-hint" style="display:none;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI推荐说明区域 -->
+                <div class="ai-recommend-details" id="caption-recommend-details" style="display: none;"></div>
+
+                <div class="step-actions">
+                    <button class="action-btn secondary" onclick="showPage('index')">← 上一步</button>
+                    <button class="next-btn" onclick="goToDatasetStep()">
+                        <span>下一步</span>
+                        <span class="next-arrow">→</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 第三步：数据集预览页 -->
+        <div id="page-dataset" class="page">
+            <div class="analysis-header">
+                <button class="back-btn" onclick="showPage('caption')">← 返回打标设置</button>
+                <h2>📂 数据集标注预览</h2>
+                <p>预览训练集图片及其对应的标注文本（.txt文件内容）</p>
+            </div>
+            <div class="step-body">
+                <div class="dataset-toolbar">
+                    <div class="dataset-info">
+                        <span id="dataset-count">共 0 张图片</span>
+                        <span class="dataset-algo-tag" id="dataset-algo-tag">Joy2</span>
+                    </div>
+                    <div class="dataset-actions">
+                        <button class="ai-recommend-btn" id="ai-caption-gen-btn" onclick="startAICaptioning()">
+                            <span class="ai-icon">🤖</span>
+                            <span>AI 看图标注</span>
+                        </button>
+                        <button class="action-btn primary" onclick="downloadDataset()">📥 下载标注文件</button>
+                    </div>
+                </div>
+                <div class="ai-preview-hint" id="ai-preview-hint" style="display:none;">
+                    <span class="ai-preview-icon">👁️</span>
+                    <span class="ai-preview-text" id="ai-preview-text">AI 正在识别训练集内容...</span>
+                </div>
+                <!-- 数据集编辑工具栏 -->
+                <div class="dataset-edit-toolbar">
+                    <div class="edit-module trigger-module">
+                        <label class="edit-module-label">🏷️ 模型触发词</label>
+                        <div class="edit-module-row">
+                            <input type="text" id="trigger-word-input" class="edit-module-input" value="sks_trigger" placeholder="输入触发词...">
+                            <button class="edit-module-btn" onclick="applyTriggerWordChange()">应用</button>
+                        </div>
+                    </div>
+                    <div class="edit-module batch-prompt-module">
+                        <label class="edit-module-label">📝 批量添加提示词</label>
+                        <div class="edit-module-row">
+                            <input type="text" id="batch-prompt-input" class="edit-module-input wide" placeholder="输入要添加的提示词...">
+                            <select id="batch-prompt-position" class="edit-module-select">
+                                <option value="prepend">添加到首部</option>
+                                <option value="append">添加到尾部</option>
+                            </select>
+                            <button class="edit-module-btn" onclick="applyBatchPrompt()">添加</button>
+                        </div>
+                    </div>
+                    <div class="edit-module refresh-module">
+                        <button class="edit-module-btn danger" onclick="refreshAllCaptions()">🔄 全部重新生成</button>
+                    </div>
+                </div>
+
+                <div class="caption-progress-wrap" id="caption-progress-wrap" style="display: none;">
+                    <div class="caption-progress-track">
+                        <div class="caption-progress-bar" id="caption-progress-bar"></div>
+                    </div>
+                    <div class="caption-progress-text" id="caption-progress-text">0 / 0 张已完成</div>
+                </div>
+                <div class="dataset-grid" id="dataset-grid"></div>
+
+                <div class="step-actions">
+                    <button class="action-btn secondary" onclick="showPage('caption')">← 上一步</button>
+                    <button class="next-btn" onclick="goToAnalysisStep()">
+                        <span>开始分析</span>
+                        <span class="next-arrow">→</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 第四步：分析结果页 -->
+        <div id="page-analysis" class="page">
+            <div class="analysis-header">
+                <button class="back-btn" onclick="showPage('dataset')">← 返回数据集</button>
+                <h2>🔍 智能分析结果</h2>
+                <p>基于您上传的训练集图片生成的推荐配置</p>
+            </div>
+
+            <div class="analysis-layout">
+                <div class="analysis-left">
+                    <div class="analysis-section">
+                        <div class="section-card">
+                            <div class="section-header">
+                                <h3>🧠 AI 分析过程</h3>
+                            </div>
+                            <div class="section-body">
+                                <div class="ai-process-list" id="ai-process-list"></div>
+                                <div class="ai-raw-title">原始响应</div>
+                                <div class="ai-raw" id="ai-raw">等待AI响应...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="analysis-right">
+                    <div class="analysis-section">
+                        <div class="section-card">
+                            <div class="section-header">
+                                <h3>📊 图片分析</h3>
+                            </div>
+                            <div class="section-body">
+                                <div class="analysis-grid">
+                                    <div class="analysis-item">
+                                        <div class="item-label">图片数量</div>
+                                        <div class="item-value" id="analysis-count">0 张</div>
+                                    </div>
+                                    <div class="analysis-item">
+                                        <div class="item-label">选择底模</div>
+                                        <div class="item-value" id="analysis-model">--</div>
+                                    </div>
+                                    <div class="analysis-item">
+                                        <div class="item-label">图片质量评分</div>
+                                        <div class="item-value score">
+                                            <span id="analysis-score">--</span>
+                                            <span class="score-bar">
+                                                <span class="score-fill" id="score-fill"></span>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="suggestion-box">
+                                    <div class="suggestion-title">💡 补充建议</div>
+                                    <div class="suggestion-content" id="analysis-suggestion">
+                                        正在分析中...
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="analysis-section">
+                        <div class="section-card loss-curve-card">
+                            <div class="section-header">
+                                <h3>📈 Loss 曲线诊断</h3>
+                            </div>
+                            <div class="section-body">
+                                <p class="loss-desc">训练完成后上传 Loss 曲线截图（支持拖拽、粘贴），AI 将诊断训练状态并给出参数优化建议</p>
+                                <div class="loss-upload-area" id="loss-upload-area"
+                                     onclick="document.getElementById('loss-file-input').click()"
+                                     ondragover="event.preventDefault();this.classList.add('dragover')"
+                                     ondragleave="this.classList.remove('dragover')"
+                                     ondrop="event.preventDefault();this.classList.remove('dragover');handleLossDrop(event)">
+                                    <input type="file" id="loss-file-input" accept="image/*" style="display:none" onchange="handleLossUpload(event)">
+                                    <div class="loss-upload-placeholder" id="loss-upload-placeholder">
+                                        <span class="loss-upload-icon">📊</span>
+                                        <span>点击、拖拽或 Ctrl+V 粘贴 Loss 曲线</span>
+                                    </div>
+                                    <img id="loss-preview-img" class="loss-preview-img" style="display:none">
+                                </div>
+                                <div class="loss-log-wrap">
+                                    <label class="loss-log-label">📋 训练日志（可选，粘贴最后几行提高精度）</label>
+                                    <textarea id="loss-log-input" class="loss-log-input" rows="3" placeholder="如：step 1500/3000, loss=0.0823, lr=0.0001..."></textarea>
+                                </div>
+                                <!-- 打标健康度徽章（本地预检即时显示） -->
+                                <div class="caption-health-badge" id="caption-health-badge" style="display:none">
+                                    <div class="health-score-ring">
+                                        <svg viewBox="0 0 36 36" class="health-ring-svg">
+                                            <path class="health-ring-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                                            <path class="health-ring-fill" id="health-ring-fill" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                                        </svg>
+                                        <span class="health-score-text" id="health-score-text">--</span>
+                                    </div>
+                                    <div class="health-detail">
+                                        <span class="health-label">打标健康度</span>
+                                        <span class="health-grade" id="health-grade">--</span>
+                                        <div class="health-issues-compact" id="health-issues-compact"></div>
+                                    </div>
+                                    <div class="health-quick-fixes" id="health-quick-fixes" style="display:none"></div>
+                                </div>
+
+                                <div class="loss-actions" id="loss-actions" style="display:none">
+                                    <button class="loss-analyze-btn" id="loss-analyze-btn" onclick="analyzeLossCurve()">
+                                        <span class="ai-icon">🤖</span> AI 诊断 Loss 曲线
+                                    </button>
+                                    <button class="loss-clear-btn" onclick="clearLossUpload()">清除</button>
+                                </div>
+                                <div class="loss-result" id="loss-result" style="display:none">
+                                    <div class="loss-result-header">
+                                        <span class="loss-result-icon" id="loss-result-icon">🔍</span>
+                                        <span class="loss-result-title" id="loss-result-title">诊断结果</span>
+                                    </div>
+                                    <div class="loss-result-body" id="loss-result-body"></div>
+                                    <div class="loss-result-actions" id="loss-result-actions" style="display:none">
+                                        <button class="loss-apply-btn" onclick="applyLossSuggestedParams()">⚡ 一键应用 AI 调参建议</button>
+                                    </div>
+                                </div>
+                                <!-- 打标修改建议区域 -->
+                                <div class="loss-caption-suggestions" id="loss-caption-suggestions" style="display:none">
+                                    <div class="caption-suggest-header">
+                                        <span class="caption-suggest-icon">📝</span>
+                                        <span class="caption-suggest-title">打标修改建议</span>
+                                    </div>
+                                    <div class="caption-suggest-list" id="caption-suggest-list"></div>
+                                    <div class="caption-suggest-actions">
+                                        <button class="caption-apply-all-btn" onclick="applyAllCaptionSuggestions()">🔧 一键执行安全修复</button>
+                                    </div>
+                                </div>
+                                <div class="loss-rating" id="loss-rating" style="display:none">
+                                    <span class="loss-rating-label">本次训练效果如何？</span>
+                                    <div class="loss-stars" id="loss-stars">
+                                        <span class="loss-star" data-score="1" onclick="rateLossResult(1)">☆</span>
+                                        <span class="loss-star" data-score="2" onclick="rateLossResult(2)">☆</span>
+                                        <span class="loss-star" data-score="3" onclick="rateLossResult(3)">☆</span>
+                                        <span class="loss-star" data-score="4" onclick="rateLossResult(4)">☆</span>
+                                        <span class="loss-star" data-score="5" onclick="rateLossResult(5)">☆</span>
+                                    </div>
+                                    <span class="loss-rating-text" id="loss-rating-text"></span>
+                                </div>
+                                <div class="loss-timeline" id="loss-timeline" style="display:none">
+                                    <div class="loss-timeline-label">📊 迭代历史</div>
+                                    <div class="loss-timeline-items" id="loss-timeline-items"></div>
+                                </div>
+                                <div class="loss-history-count" id="loss-history-count" style="display:none"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="analysis-section">
+                        <div class="section-card">
+                            <div class="section-header">
+                                <h3>⚙️ 核心参数</h3>
+                                <div class="mode-switch" id="mode-switch">
+                                    <button class="mode-btn active" id="mode-simple" onclick="switchMode('simple')">精简模式</button>
+                                    <button class="mode-btn" id="mode-pro" onclick="switchMode('pro')">专业模式</button>
+                                </div>
+                            </div>
+                            <div class="section-body">
+                        <!-- 精简模式参数 - 通用 -->
+                        <div class="params-simple-container" id="params-simple">
+                            <div class="params-grid simple-grid">
+                                <div class="param-item">
+                                    <span class="param-help">?</span>
+                                    <div class="param-tooltip">
+                                        <div class="param-tooltip-title">单张次数 Repeat</div>
+                                        每张图片在一个Epoch中重复训练的次数。图片少时建议增大此值，让模型充分学习特征。
+                                    </div>
+                                    <div class="param-label">单张次数 <span class="param-en">Repeat</span></div>
+                                    <div class="param-value" id="param-repeat">--</div>
+                                </div>
+                                <div class="param-item">
+                                    <span class="param-help">?</span>
+                                    <div class="param-tooltip">
+                                        <div class="param-tooltip-title">循环轮次 Epoch</div>
+                                        完整遍历所有训练数据的次数。更多轮次意味着更充分的学习，但过多可能导致过拟合。
+                                    </div>
+                                    <div class="param-label">循环轮次 <span class="param-en">Epoch</span></div>
+                                    <div class="param-value" id="param-epoch">--</div>
+                                </div>
+                                <div class="param-item full-width">
+                                    <span class="param-help">?</span>
+                                    <div class="param-tooltip">
+                                        <div class="param-tooltip-title">预览提示词</div>
+                                        训练过程中用于生成预览图的提示词，帮助你观察模型学习效果。建议包含触发词。
+                                    </div>
+                                    <div class="param-label">模型效果预览提示词 <span class="param-en">Preview prompt</span></div>
+                                    <div class="param-value trigger" id="param-preview-prompt">--</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 千问图像专用参数 -->
+                        <div class="params-qianwen-container" id="params-qianwen" style="display: none;">
+                            <div class="params-grid simple-grid">
+                                <div class="param-item" id="qw-steps-item">
+                                    <span class="param-help">!</span>
+                                    <div class="param-tooltip">
+                                        <div class="param-tooltip-title">训练步数</div>
+                                        建议风格化模型建议2000-5000，其他类型视情况而定。
+                                    </div>
+                                    <div class="param-label">训练步数 <span class="param-en">Training Steps</span></div>
+                                    <div class="param-slider-ctrl">
+                                        <input type="range" class="pro-range" id="qw-steps-range" min="500" max="10000" step="100" value="2000" oninput="syncSlider('qw-steps',this.value);updateParam('steps', this.value)">
+                                        <input type="number" class="pro-num" id="qw-steps" min="500" max="10000" step="100" value="2000" oninput="syncRange('qw-steps-range',this.value);updateParam('steps', this.value)">
+                                    </div>
+                                </div>
+                                <div class="param-item" id="qw-lr-item">
+                                    <span class="param-help">!</span>
+                                    <div class="param-tooltip">
+                                        <div class="param-tooltip-title">学习率</div>
+                                        建议0.0001-0.0005，视训练数据情况而定。
+                                    </div>
+                                    <div class="param-label">学习率 <span class="param-en">Learning Rate</span></div>
+                                    <div class="param-slider-ctrl">
+                                        <input type="range" class="pro-range" id="qw-lr-range" min="0.00001" max="0.001" step="0.00001" value="0.0002" oninput="syncSlider('qw-lr',this.value);updateParam('lr', this.value)">
+                                        <input type="number" class="pro-num" id="qw-lr" min="0.00001" max="0.001" step="0.00001" value="0.0002" oninput="syncRange('qw-lr-range',this.value);updateParam('lr', this.value)">
+                                    </div>
+                                </div>
+                                <div class="param-item" id="qw-rank-item">
+                                    <span class="param-help">?</span>
+                                    <div class="param-tooltip">
+                                        <div class="param-tooltip-title">LoRA Rank</div>
+                                        LoRA网络的秩，决定模型的表达能力。值越大学习能力越强，但文件也越大。
+                                    </div>
+                                    <div class="param-label">LoRA Rank <span class="param-en">Rank</span></div>
+                                    <select class="param-select" id="qw-rank" onchange="updateParam('rank', this.value)">
+                                        <option value="4">4</option>
+                                        <option value="8">8</option>
+                                        <option value="16" selected>16</option>
+                                        <option value="32">32</option>
+                                        <option value="64">64</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 专业模式参数 -->
+                        <div class="params-pro-container" id="params-pro" style="display: none;">
+                            <!-- 训练参数 -->
+                            <div class="pro-group">
+                                <h4 class="pro-group-title">训练参数</h4>
+                                <div class="pro-row">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">Repeat</div>
+                                        <div class="pro-label-zh">单张训练次数</div>
+                                    </div>
+                                    <div class="pro-control pro-slider-ctrl">
+                                        <input type="range" class="pro-range" id="pro-repeat-range" min="1" max="100" value="20" oninput="syncSlider('pro-repeat',this.value)">
+                                        <input type="number" class="pro-num" id="pro-repeat" min="1" max="100" value="20" oninput="syncRange('pro-repeat-range',this.value)">
+                                    </div>
+                                </div>
+                                <div class="pro-row">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">Epoch</div>
+                                        <div class="pro-label-zh">训练轮数</div>
+                                    </div>
+                                    <div class="pro-control pro-slider-ctrl">
+                                        <input type="range" class="pro-range" id="pro-epoch-range" min="1" max="100" value="5" oninput="syncSlider('pro-epoch',this.value)">
+                                        <input type="number" class="pro-num" id="pro-epoch" min="1" max="100" value="5" oninput="syncRange('pro-epoch-range',this.value)">
+                                    </div>
+                                </div>
+                                <div class="pro-row" id="row-batch">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">Batch size</div>
+                                        <div class="pro-label-zh">批量大小 <span class="pro-help-icon" title="每次训练迭代处理的图片数量，较大的值需要更多显存">&#9432;</span></div>
+                                    </div>
+                                    <div class="pro-control pro-slider-ctrl">
+                                        <input type="range" class="pro-range" id="pro-batch-range" min="1" max="16" value="1" oninput="syncSlider('pro-batch',this.value)">
+                                        <input type="number" class="pro-num" id="pro-batch" min="1" max="16" value="1" oninput="syncRange('pro-batch-range',this.value)">
+                                    </div>
+                                </div>
+                                <div class="pro-row" id="row-precision">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">Mixed precision</div>
+                                        <div class="pro-label-zh">训练混合精度 <span class="pro-help-icon" title="使用混合精度训练可减少显存占用并加速训练">&#9432;</span></div>
+                                    </div>
+                                    <div class="pro-control">
+                                        <select class="pro-select" id="pro-precision" onchange="updateParam('precision',this.value)">
+                                            <option value="fp16">fp16</option>
+                                            <option value="bf16">bf16</option>
+                                            <option value="fp32">fp32</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 学习率&优化器 -->
+                            <div class="pro-group">
+                                <h4 class="pro-group-title">学习率&amp;优化器</h4>
+                                <div class="pro-row">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">Learning Rate</div>
+                                        <div class="pro-label-zh">总学习率</div>
+                                        <div class="pro-label-hint">分开设置 unet 和 text encoder 学习率后这个值失效</div>
+                                    </div>
+                                    <div class="pro-control">
+                                        <select class="pro-select" id="pro-lr" onchange="updateLearningRate(this.value)">
+                                            <option value="1e-6">1e-6</option>
+                                            <option value="1e-5">1e-5</option>
+                                            <option value="5e-5">5e-5</option>
+                                            <option value="1e-4" selected>1e-4</option>
+                                            <option value="2e-4">2e-4</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="pro-row">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">Unet lr</div>
+                                        <div class="pro-label-zh">Unet学习率</div>
+                                    </div>
+                                    <div class="pro-control">
+                                        <input type="text" class="pro-input" id="pro-unet-lr" value="0.0001">
+                                    </div>
+                                </div>
+                                <div class="pro-row">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">Text encoder lr</div>
+                                        <div class="pro-label-zh">文本编码器学习率</div>
+                                    </div>
+                                    <div class="pro-control">
+                                        <input type="text" class="pro-input" id="pro-te-lr" value="0.00001">
+                                    </div>
+                                </div>
+                                <div class="pro-row">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">Lr warm up</div>
+                                        <div class="pro-label-zh">学习率预热(%)</div>
+                                    </div>
+                                    <div class="pro-control pro-slider-ctrl">
+                                        <input type="range" class="pro-range" id="pro-warmup-range" min="0" max="100" value="0" oninput="syncSlider('pro-warmup',this.value)">
+                                        <div class="pro-num-unit"><input type="number" class="pro-num" id="pro-warmup" min="0" max="100" value="0" oninput="syncRange('pro-warmup-range',this.value)"><span>%</span></div>
+                                    </div>
+                                </div>
+                                <div class="pro-row">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">Lr scheduler</div>
+                                        <div class="pro-label-zh">学习率调度器</div>
+                                    </div>
+                                    <div class="pro-control">
+                                        <select class="pro-select" id="pro-scheduler" onchange="updateScheduler(this.value)">
+                                            <option value="linear">linear</option>
+                                            <option value="cosine" selected>cosine</option>
+                                            <option value="cosine_with_restarts">cosine_with_restarts</option>
+                                            <option value="polynomial">polynomial</option>
+                                            <option value="constant">constant</option>
+                                            <option value="constant_with_warmup">constant_with_warmup</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="pro-row">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">Optimizer</div>
+                                        <div class="pro-label-zh">优化器</div>
+                                    </div>
+                                    <div class="pro-control">
+                                        <select class="pro-select" id="pro-optimizer" onchange="updateParam('optimizer',this.value)">
+                                            <option value="AdamW">AdamW</option>
+                                            <option value="AdamW8bit" selected>AdamW8bit</option>
+                                            <option value="Lion">Lion</option>
+                                            <option value="Prodigy">Prodigy（仅支持设置总学习率，建议1.0）</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="pro-row">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">Lr scheduler num cycles</div>
+                                        <div class="pro-label-zh">重启次数</div>
+                                    </div>
+                                    <div class="pro-control pro-slider-ctrl">
+                                        <input type="range" class="pro-range" id="pro-restarts-range" min="0" max="10" value="1" oninput="syncSlider('pro-restarts',this.value)">
+                                        <input type="number" class="pro-num" id="pro-restarts" min="0" max="10" value="1" oninput="syncRange('pro-restarts-range',this.value)">
+                                    </div>
+                                </div>
+                                <div class="pro-row">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">Train unet only</div>
+                                        <div class="pro-label-zh">仅训练Unet</div>
+                                    </div>
+                                    <div class="pro-control">
+                                        <label class="pro-toggle"><input type="checkbox" id="pro-unet-only"><span class="pro-toggle-slider"></span></label>
+                                    </div>
+                                </div>
+                                <div class="pro-row">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">Train text encoder only</div>
+                                        <div class="pro-label-zh">仅训练文本编码器</div>
+                                    </div>
+                                    <div class="pro-control">
+                                        <label class="pro-toggle"><input type="checkbox" id="pro-te-only"><span class="pro-toggle-slider"></span></label>
+                                    </div>
+                                </div>
+                                <div class="pro-row">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">Min snr gamma</div>
+                                        <div class="pro-label-zh">最小信噪比伽马值</div>
+                                    </div>
+                                    <div class="pro-control pro-slider-ctrl">
+                                        <input type="range" class="pro-range" id="pro-snr-gamma-range" min="0" max="20" value="0" oninput="syncSlider('pro-snr-gamma',this.value)">
+                                        <input type="number" class="pro-num" id="pro-snr-gamma" min="0" max="20" value="0" oninput="syncRange('pro-snr-gamma-range',this.value)">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 网络 -->
+                            <div class="pro-group">
+                                <h4 class="pro-group-title">网络</h4>
+                                <div class="pro-row">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">Network Rank Dim</div>
+                                        <div class="pro-label-zh">网络大小</div>
+                                        <div class="pro-label-hint">常用4~128</div>
+                                    </div>
+                                    <div class="pro-control pro-slider-ctrl">
+                                        <input type="range" class="pro-range" id="pro-dim-range" min="1" max="256" value="32" oninput="syncSlider('pro-dim',this.value)">
+                                        <input type="number" class="pro-num" id="pro-dim" min="1" max="256" value="32" oninput="syncRange('pro-dim-range',this.value)">
+                                    </div>
+                                </div>
+                                <div class="pro-row">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">Network Alpha</div>
+                                        <div class="pro-label-zh">网络Alpha</div>
+                                        <div class="pro-label-hint">常用dim相同的值or更小</div>
+                                    </div>
+                                    <div class="pro-control pro-slider-ctrl">
+                                        <input type="range" class="pro-range" id="pro-alpha-range" min="1" max="256" value="32" oninput="syncSlider('pro-alpha',this.value)">
+                                        <input type="number" class="pro-num" id="pro-alpha" min="1" max="256" value="32" oninput="syncRange('pro-alpha-range',this.value)">
+                                    </div>
+                                </div>
+                                <div class="pro-row" id="row-layered-lr">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">Layered learning rate</div>
+                                        <div class="pro-label-zh">启用分层学习率训练</div>
+                                    </div>
+                                    <div class="pro-control">
+                                        <label class="pro-toggle"><input type="checkbox" id="pro-layered-lr"><span class="pro-toggle-slider"></span></label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 打标设置 -->
+                            <div class="pro-group">
+                                <h4 class="pro-group-title">打标设置</h4>
+                                <div class="pro-row" id="row-caption-ext">
+                                    <div class="pro-label">
+                                    <div class="pro-label-en" id="caption-label-en">Shuffle caption</div>
+                                        <div class="pro-label-zh" id="caption-label-zh">打标标注</div>
+                                    </div>
+                                    <div class="pro-control">
+                                        <label class="pro-toggle">
+                                            <input type="checkbox" id="pro-caption-ext" onchange="updateParam('captionExt',this.checked)">
+                                            <span class="pro-toggle-slider"></span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="pro-row" id="row-weighted-token">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">Weighted token</div>
+                                        <div class="pro-label-zh">使用带权重的token</div>
+                                    </div>
+                                    <div class="pro-control">
+                                        <label class="pro-toggle"><input type="checkbox" id="pro-weighted-token"><span class="pro-toggle-slider"></span></label>
+                                    </div>
+                                </div>
+                                <div class="pro-row">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">keep n tokens</div>
+                                        <div class="pro-label-zh">保持n个token</div>
+                                    </div>
+                                    <div class="pro-control pro-slider-ctrl">
+                                        <input type="range" class="pro-range" id="pro-keep-tokens-range" min="0" max="10" value="0" oninput="syncSlider('pro-keep-tokens',this.value)">
+                                        <input type="number" class="pro-num" id="pro-keep-tokens" min="0" max="10" value="0" oninput="syncRange('pro-keep-tokens-range',this.value)">
+                                    </div>
+                                </div>
+                                <div class="pro-row">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">Max token length</div>
+                                        <div class="pro-label-zh">最大token长度</div>
+                                    </div>
+                                    <div class="pro-control">
+                                        <select class="pro-select" id="pro-max-tokens" onchange="updateParam('maxTokens',this.value)">
+                                            <option value="75">75</option>
+                                            <option value="150">150</option>
+                                            <option value="225" selected>225</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 噪声设置 -->
+                            <div class="pro-group">
+                                <h4 class="pro-group-title">噪声设置</h4>
+                                <div class="pro-row" id="row-noise-offset">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">Noise offset（0~1）</div>
+                                        <div class="pro-label-zh">噪声偏移</div>
+                                        <div class="pro-label-hint">设置金字塔噪声后这个值失效</div>
+                                    </div>
+                                    <div class="pro-control pro-slider-ctrl">
+                                        <input type="range" class="pro-range" id="pro-noise-offset-range" min="0" max="1" step="0.01" value="0.1" oninput="syncSlider('pro-noise-offset',this.value)">
+                                        <input type="number" class="pro-num" id="pro-noise-offset" min="0" max="1" step="0.01" value="0.1" oninput="syncRange('pro-noise-offset-range',this.value)">
+                                    </div>
+                                </div>
+                                <div class="pro-row" id="row-multires-iterations">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">Multires noise iterations</div>
+                                        <div class="pro-label-zh">多分辨率（金字塔）噪声扩散次数</div>
+                                    </div>
+                                    <div class="pro-control pro-slider-ctrl">
+                                        <input type="range" class="pro-range" id="pro-multires-iterations-range" min="0" max="10" value="0" oninput="syncSlider('pro-multires-iterations',this.value)">
+                                        <input type="number" class="pro-num" id="pro-multires-iterations" min="0" max="10" value="0" oninput="syncRange('pro-multires-iterations-range',this.value)">
+                                    </div>
+                                </div>
+                                <div class="pro-row" id="row-multires-discount">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">Multires noise discount</div>
+                                        <div class="pro-label-zh">多分辨率（金字塔）衰减率</div>
+                                    </div>
+                                    <div class="pro-control pro-slider-ctrl">
+                                        <input type="range" class="pro-range" id="pro-multires-discount-range" min="0" max="1" step="0.01" value="0" oninput="syncSlider('pro-multires-discount',this.value)">
+                                        <input type="number" class="pro-num" id="pro-multires-discount" min="0" max="1" step="0.01" value="0" oninput="syncRange('pro-multires-discount-range',this.value)">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 样图设置 -->
+                            <div class="pro-group">
+                                <h4 class="pro-group-title">样图设置</h4>
+                                <div class="pro-row">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">resolution</div>
+                                        <div class="pro-label-zh">样图分辨率</div>
+                                    </div>
+                                    <div class="pro-control pro-resolution-ctrl">
+                                        <input type="number" class="pro-res-input" id="pro-resolution-w" min="64" max="2048" step="64" value="1024">
+                                        <span class="pro-res-label">width</span>
+                                        <span class="pro-res-sep">*</span>
+                                        <input type="number" class="pro-res-input" id="pro-resolution-h" min="64" max="2048" step="64" value="1024">
+                                        <span class="pro-res-label">height</span>
+                                    </div>
+                                </div>
+                                <div class="pro-row">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">Seed</div>
+                                        <div class="pro-label-zh">随机种子数</div>
+                                    </div>
+                                    <div class="pro-control pro-seed-ctrl">
+                                        <input type="text" class="pro-input" id="pro-sample-seed" value="1000000001">
+                                        <button class="pro-seed-btn" type="button" onclick="randomizeSeed('pro-sample-seed')" title="随机种子">&#11090;</button>
+                                    </div>
+                                </div>
+                                <div class="pro-row" id="row-sampler">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">Sampler</div>
+                                        <div class="pro-label-zh">采样方式 <span class="pro-help-icon" title="生成预览图时使用的采样算法">&#9432;</span></div>
+                                    </div>
+                                    <div class="pro-control">
+                                        <select class="pro-select" id="pro-sampler" onchange="updateParam('sampler',this.value)">
+                                            <option value="Euler a">Euler a</option>
+                                            <option value="Euler">Euler</option>
+                                            <option value="LMS">LMS</option>
+                                            <option value="Heun">Heun</option>
+                                            <option value="DPM2">DPM2</option>
+                                            <option value="DPM2 a">DPM2 a</option>
+                                            <option value="DPM++ 2S a">DPM++ 2S a</option>
+                                            <option value="DPM++ 2M">DPM++ 2M</option>
+                                            <option value="DPM++ SDE">DPM++ SDE</option>
+                                            <option value="DPM++ 2S a Karras">DPM++ 2S a Karras</option>
+                                            <option value="DPM++ 2M Karras">DPM++ 2M Karras</option>
+                                            <option value="DPM++ SDE Karras">DPM++ SDE Karras</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="pro-row">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">Prompts</div>
+                                        <div class="pro-label-zh">提示词</div>
+                                    </div>
+                                    <div class="pro-control">
+                                        <textarea class="pro-textarea" id="pro-sample-prompt" rows="3" placeholder="触发词, best quality, highres"></textarea>
+                                    </div>
+                                </div>
+                                <div class="pro-row">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">Negative Prompts</div>
+                                        <div class="pro-label-zh">负向提示词</div>
+                                    </div>
+                                    <div class="pro-control">
+                                        <textarea class="pro-textarea" id="pro-neg-prompt" rows="3" placeholder="lowres, bad anatomy, bad hands, text, error"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 保存设置 -->
+                            <div class="pro-group">
+                                <h4 class="pro-group-title">保存设置</h4>
+                                <div class="pro-row">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">Save every N epochs</div>
+                                        <div class="pro-label-zh">每N轮保存一个LoRA</div>
+                                    </div>
+                                    <div class="pro-control pro-slider-ctrl">
+                                        <input type="range" class="pro-range" id="pro-save-every-range" min="1" max="20" value="1" oninput="syncSlider('pro-save-every',this.value)">
+                                        <input type="number" class="pro-num" id="pro-save-every" min="1" max="20" value="1" oninput="syncRange('pro-save-every-range',this.value)">
+                                    </div>
+                                </div>
+                                <div class="pro-row" id="row-save-precision">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">Save precision</div>
+                                        <div class="pro-label-zh">LoRA保存精度 <span class="pro-help-icon" title="保存LoRA模型时使用的精度">&#9432;</span></div>
+                                    </div>
+                                    <div class="pro-control">
+                                        <select class="pro-select" id="pro-save-precision" onchange="updateParam('savePrecision',this.value)">
+                                            <option value="fp16">fp16</option>
+                                            <option value="bf16">bf16</option>
+                                            <option value="fp32">fp32</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 高级设置 -->
+                            <div class="pro-group">
+                                <h4 class="pro-group-title">高级设置</h4>
+                                <div class="pro-row">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">Seed</div>
+                                        <div class="pro-label-zh">随机种子数</div>
+                                    </div>
+                                    <div class="pro-control pro-seed-ctrl">
+                                        <input type="text" class="pro-input" id="pro-seed" value="-1">
+                                        <button class="pro-seed-btn" type="button" onclick="randomizeSeed('pro-seed')" title="随机种子">&#11090;</button>
+                                    </div>
+                                </div>
+                                <div class="pro-row" id="row-clip-skip">
+                                    <div class="pro-label">
+                                        <div class="pro-label-en">clip skip</div>
+                                        <div class="pro-label-zh">clip跳过</div>
+                                    </div>
+                                    <div class="pro-control pro-slider-ctrl">
+                                        <input type="range" class="pro-range" id="pro-clip-skip-range" min="1" max="4" value="1" oninput="syncSlider('pro-clip-skip',this.value)">
+                                        <input type="number" class="pro-num" id="pro-clip-skip" min="1" max="4" value="1" oninput="syncRange('pro-clip-skip-range',this.value)">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="analysis-actions">
+                <button class="action-btn secondary" onclick="showPage('dataset')">← 返回数据集</button>
+                <button class="action-btn primary" onclick="copyAnalysisParams()">📋 复制参数</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast提示 -->
+    <div id="toast" class="toast"></div>
+
+    <!-- AI聊天机器人 -->
+    <div class="chat-widget">
+        <button class="chat-toggle" id="chat-toggle" onclick="toggleChat()">
+            <span class="chat-icon">🤖</span>
+            <span class="chat-label">AI助手</span>
+        </button>
+        
+        <div class="chat-box" id="chat-box">
+            <div class="chat-header">
+                <div class="chat-title">
+                    <span>🤖</span>
+                    <span>LoRA训练助手</span>
+                </div>
+                <div class="chat-actions">
+                    <button class="chat-btn" onclick="openApiSettings()" title="API设置">⚙️</button>
+                    <button class="chat-btn" onclick="clearChat()" title="清空对话">🗑️</button>
+                    <button class="chat-btn" onclick="toggleChat()" title="关闭">✕</button>
+                </div>
+            </div>
+            <div class="chat-messages" id="chat-messages">
+                <div class="message bot">
+                    <div class="message-content">
+                        你好！我是LoRA训练助手，可以帮你解答关于LoRA训练的各种问题，比如：
+                        <br>• 如何选择合适的参数？
+                        <br>• 训练集应该准备多少张图？
+                        <br>• 如何避免过拟合？
+                    </div>
+                </div>
+            </div>
+            <div class="chat-input-area">
+                <textarea 
+                    id="chat-input" 
+                    placeholder="输入你的问题..." 
+                    rows="1"
+                    onkeydown="handleChatKeydown(event)"
+                ></textarea>
+                <button class="send-btn" onclick="sendMessage()" id="send-btn">
+                    <span>发送</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- API设置弹窗 -->
+    <div class="modal-overlay" id="api-modal" onclick="closeApiModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h3>⚙️ API 设置</h3>
+                <button class="modal-close" onclick="closeApiSettings()">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>API 提供商</label>
+                    <select id="api-provider" class="pro-select" onchange="onProviderChange(this.value)">
+                        <option value="openai-compatible">OpenAI 兼容 (GPT/DeepSeek/Qwen 等)</option>
+                        <option value="anthropic">Anthropic Claude</option>
+                        <option value="gemini">Google Gemini</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>API 地址 (URL)</label>
+                    <input type="text" id="api-url" placeholder="https://api.moonshot.cn/v1">
+                </div>
+                <div class="form-group">
+                    <label>API 密钥 (Key)</label>
+                    <div class="input-with-btn">
+                        <input type="password" id="api-key" placeholder="sk-xxxxxxxx">
+                        <button class="toggle-pwd" onclick="togglePassword('api-key')">👁️</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>模型名称</label>
+                    <input type="text" id="api-model" placeholder="moonshot-v1-8k">
+                </div>
+                <div class="provider-hint" id="provider-hint">
+                    <small>所有 API 请求通过本地服务器代理，密钥安全存储在服务端</small>
+                </div>
+                <div class="kb-stats" id="kb-stats"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn secondary" onclick="closeApiSettings()">取消</button>
+                <button class="modal-btn primary" onclick="saveApiSettings()">保存设置</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 登录/注册弹窗 -->
+    <div class="modal-overlay" id="auth-modal">
+        <div class="modal-content auth-modal-content">
+            <div class="auth-tabs">
+                <button id="auth-tab-login" class="auth-tab active" onclick="showLoginForm()">登录</button>
+                <button id="auth-tab-register" class="auth-tab" onclick="showRegisterForm()">注册</button>
+            </div>
+            
+            <!-- 登录表单 -->
+            <form id="login-form" class="auth-form" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label>用户名或邮箱</label>
+                    <input type="text" id="login-username" placeholder="请输入用户名或邮箱" required>
+                </div>
+                <div class="form-group">
+                    <label>密码</label>
+                    <input type="password" id="login-password" placeholder="请输入密码" required>
+                </div>
+                <div class="auth-error"></div>
+                <button type="submit" id="login-btn" class="auth-submit-btn">登录</button>
+            </form>
+            
+            <!-- 注册表单 -->
+            <form id="register-form" class="auth-form" style="display: none;" onsubmit="handleRegister(event)">
+                <div class="form-group">
+                    <label>用户名</label>
+                    <input type="text" id="register-username" placeholder="3-20个字符" required>
+                </div>
+                <div class="form-group">
+                    <label>邮箱</label>
+                    <input type="email" id="register-email" placeholder="用于找回密码" required>
+                </div>
+                <div class="form-group">
+                    <label>密码</label>
+                    <input type="password" id="register-password" placeholder="至少6个字符" required>
+                </div>
+                <div class="form-group">
+                    <label>确认密码</label>
+                    <input type="password" id="register-confirm-password" placeholder="再次输入密码" required>
+                </div>
+                <div class="auth-error"></div>
+                <button type="submit" id="register-btn" class="auth-submit-btn">注册</button>
+            </form>
+            
+            <div class="auth-footer">
+                <small>登录后可保存您的 API 配置</small>
+            </div>
+        </div>
+    </div>
+
+    <script src="auth-client.js"></script>
+    <script src="data.js"></script>
+    <script src="llm-client.js"></script>
+    <script src="knowledge-store.js"></script>
+    <script src="feedback.js"></script>
+    <script src="retriever.js"></script>
+    <script src="injector.js"></script>
+    <script src="distiller.js"></script>
+    <script src="app.js"></script>
+    <script src="upload.js"></script>
+    <script src="captioning.js"></script>
+    <script src="params.js"></script>
+    <script src="prompts.js"></script>
+    <script src="caption-auditor.js"></script>
+    <script src="analysis.js"></script>
+    <script src="loss.js"></script>
+    <script src="chat.js"></script>
+</body>
+</html>
